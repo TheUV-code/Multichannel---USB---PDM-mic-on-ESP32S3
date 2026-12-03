@@ -1,0 +1,31 @@
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_FREERTOS_HZ=1000
+
+# USB Audio: microphone only, 48 kHz, 16 bit, 7 channels
+#
+# 7 channels is the most the ESP32-S3 can stream at 48 kHz/16 bit: its USB-OTG has 1 KB of FIFO
+# RAM, TinyUSB keeps 312 B of it (RX FIFO + EP0), so the mic's isochronous IN packet must fit in
+# 712 B. One packet = (fs/1000 + 1) frames x channels x 2 B:
+#   48 kHz: 7 ch = 686 B  (8 ch = 784 B does not fit)
+#   96 kHz: 3 ch = 582 B
+#   32 kHz: 8 ch = 528 B  (the PDM hardware maximum: 4 data lines x left/right)
+# main.c checks this at compile time.
+CONFIG_UAC_SAMPLE_RATE=48000
+CONFIG_UAC_MIC_CHANNEL_NUM=7
+CONFIG_UAC_SPEAKER_CHANNEL_NUM=0
+CONFIG_UAC_BIT_RESOLUTION_16=y
+CONFIG_UAC_MIC_INTERVAL_MS=10
+CONFIG_UAC_TUSB_PRODUCT="ESP PDM Mic Array"
+# Windows caches the stream format per VID:PID. Use a new PID whenever the sample rate or
+# channel count changes, otherwise Windows keeps the old format and the device will not open.
+# Single-mic projects: 0x8000 = 48 kHz, 0x8001 = 96 kHz, 0x8011 = 96 kHz + calibration drive.
+# This project: 0x8R0C, R = rate (4 = 48 kHz, 3 = 32 kHz, 9 = 96 kHz), C = channel count
+# (main.c checks C).
+CONFIG_UAC_TUSB_PID=0x8407
+
+# Task layout: TinyUSB on core 0, mic path on core 1 (I2S reader runs above both)
+CONFIG_UAC_TINYUSB_TASK_PRIORITY=10
+CONFIG_UAC_TINYUSB_TASK_CORE=0
+CONFIG_UAC_MIC_TASK_PRIORITY=12
+CONFIG_UAC_MIC_TASK_CORE=1

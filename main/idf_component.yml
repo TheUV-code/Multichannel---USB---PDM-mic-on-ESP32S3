@@ -1,0 +1,5 @@
+dependencies:
+  idf: ">=5.0"
+  # usb_device_uac 1.3.2 lives in components/usb_device_uac (local copy: mic channel limit raised
+  # from 4 to 8 in Kconfig.uac); its own manifest pulls espressif/tinyusb.
+  espressif/led_strip: "^3.0.0"
